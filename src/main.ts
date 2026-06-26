@@ -69,8 +69,37 @@ const app = document.getElementById("app") as HTMLElement;
         } catch (e) {
           console.error(e);
         }
-      })
+      });
       app.appendChild(btn2);
+
+      {
+        const btn1 = document.createElement("button");
+        btn1.innerText = "On";
+        const btn2 = document.createElement("button");
+        btn2.innerText = "Off";
+
+        btn1.addEventListener("click", async() => {
+          const op = new DonglegonPinOp(DonglegonPinOp.OP_PIN_ON);
+          op.port = 0;
+          op.pin = 0;
+
+          const packet = new DonglegonPacket(op.encode());
+          console.log("transferOut", op, packet, await device.transferOut(2, packet.encode().buffer));
+        })
+
+        btn2.addEventListener("click", async() => {
+          const op = new DonglegonPinOp(DonglegonPinOp.OP_PIN_OFF);
+          op.port = 0;
+          op.pin = 0;
+
+          const packet = new DonglegonPacket(op.encode());
+          console.log("transferOut", op, packet, await device.transferOut(2, packet.encode().buffer));
+        })
+
+
+        app.appendChild(btn1);
+        app.appendChild(btn2);
+      }
     } catch (e) {
       console.error(e);
     }
@@ -88,7 +117,5 @@ const app = document.getElementById("app") as HTMLElement;
   const packet = new DonglegonPacket(op.encode());
   console.log([...packet.encode()].map(d => `${d}`).join(" "));
   console.log([...packet.payload].map(d => `${d}`).join(" "));
-
   console.log(DonglegonOp.decode(packet.payload));
-
 }

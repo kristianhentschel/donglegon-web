@@ -17,7 +17,7 @@ export class DonglegonOp {
     }
   }
 
-  encode(): Uint8Array {
+  encode(): Uint8Array<ArrayBuffer> {
     throw new Error("Not implemented");
   };
 }
@@ -108,7 +108,7 @@ export class DonglegonPinOp extends DonglegonOp {
       }
     }
 
-    throw new Error("Unknown mode value");
+    return undefined; // not all operations use this field
   }
 
   encode() {

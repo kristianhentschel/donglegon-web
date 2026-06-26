@@ -16,7 +16,7 @@ export class DonglegonPacket {
     this.payload = payload;
   }
 
-  encode(): Uint8Array {
+  encode(): Uint8Array<ArrayBuffer> {
     // Encode operation and escape any special values
     const dataBytes: number[] = [];
     for (const payloadByte of this.payload) {
