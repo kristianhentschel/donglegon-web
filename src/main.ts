@@ -1,4 +1,6 @@
 import { DonglegonDevice } from "./device";
+import { DonglegonOp, DonglegonPinOp } from "./donglegon/ops";
+import { DonglegonPacket } from "./donglegon/packet";
 
 const app = document.getElementById("app") as HTMLElement;
 
@@ -18,17 +20,14 @@ const app = document.getElementById("app") as HTMLElement;
   app.appendChild(btn);
 }
 
-
 {
   const btn = document.createElement("button")
   btn.innerText = "Connect with webusb";
-  let gDevice;
   btn.addEventListener("click", async () => {
     try {
       const device = await navigator.usb.requestDevice({
         filters: []
       });
-      gDevice = device;
 
       await device.open();
       console.log(device);
@@ -59,23 +58,37 @@ const app = document.getElementById("app") as HTMLElement;
 
       console.log("transferOut (send to device)");
       console.log("transferOut", await device.transferOut(2, Uint8Array.from([1, 2, 3, 4, 9, 8, 7, 6]).buffer));
+
+      const btn2 = document.createElement("button");
+      btn2.innerText = "send";
+      btn2.addEventListener("click", async () => {
+        try {
+          console.log("transferOut", await device.transferOut(2, Uint8Array.from([1, 2, 3, 4, 9, 8, 7, 6]).buffer));
+          await new Promise(resolve => setTimeout(resolve, 500));
+          console.log("transferIn", await device.transferIn(3, 8));
+        } catch (e) {
+          console.error(e);
+        }
+      })
+      app.appendChild(btn2);
     } catch (e) {
       console.error(e);
     }
-  })
+  });
   app.appendChild(btn);
+}
 
 
-  const btn2 = document.createElement("button");
-  btn2.innerText = "send";
-  btn2.addEventListener("click", async () => {
-    try {
-      console.log("transferOut", await gDevice.transferOut(2, Uint8Array.from([1, 2, 3, 4, 9, 8, 7, 6]).buffer));
-      await new Promise(resolve => setTimeout(resolve, 500));
-      console.log("transferIn", await gDevice.transferIn(3, 8));
-    } catch (e) {
-      console.error(e);
-    }
-  })
-  app.appendChild(btn2);
+{
+  const op = new DonglegonPinOp(DonglegonPinOp.OP_PIN_VALUE_SET);
+  op.port = 0;
+  op.pin = 2;
+  op.value = 255;
+  console.log(op);
+  const packet = new DonglegonPacket(op.encode());
+  console.log([...packet.encode()].map(d => `${d}`).join(" "));
+  console.log([...packet.payload].map(d => `${d}`).join(" "));
+
+  console.log(DonglegonOp.decode(packet.payload));
+
 }
