@@ -22,11 +22,13 @@ const app = document.getElementById("app") as HTMLElement;
 {
   const btn = document.createElement("button")
   btn.innerText = "Connect with webusb";
+  let gDevice;
   btn.addEventListener("click", async () => {
     try {
       const device = await navigator.usb.requestDevice({
         filters: []
       });
+      gDevice = device;
 
       await device.open();
       console.log(device);
@@ -51,21 +53,29 @@ const app = document.getElementById("app") as HTMLElement;
         }
       }
 
-      console.log("transferOut (send to device)");
-      console.log("transferOut", await device.transferOut(2, Uint8Array.from("HELLO").buffer));
-      await new Promise(resolve => setTimeout(resolve, 500));
-
       console.log("transferIn (receive from device)");
       console.log("transferIn", await device.transferIn(3, 8));
       await new Promise(resolve => setTimeout(resolve, 500));
 
       console.log("transferOut (send to device)");
-      console.log("transferOut", await device.transferOut(2, Uint8Array.from([1, 2, 3, 4, 9, 8, 7, 6, 0xff]).buffer));
-
-
+      console.log("transferOut", await device.transferOut(2, Uint8Array.from([1, 2, 3, 4, 9, 8, 7, 6]).buffer));
     } catch (e) {
       console.error(e);
     }
   })
   app.appendChild(btn);
+
+
+  const btn2 = document.createElement("button");
+  btn2.innerText = "send";
+  btn2.addEventListener("click", async () => {
+    try {
+      console.log("transferOut", await gDevice.transferOut(2, Uint8Array.from([1, 2, 3, 4, 9, 8, 7, 6]).buffer));
+      await new Promise(resolve => setTimeout(resolve, 500));
+      console.log("transferIn", await gDevice.transferIn(3, 8));
+    } catch (e) {
+      console.error(e);
+    }
+  })
+  app.appendChild(btn2);
 }
