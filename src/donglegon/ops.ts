@@ -49,6 +49,9 @@ export class DonglegonPinOp extends DonglegonOp {
   static readonly OP_PIN_TOGGLE     = 0x16;
   static readonly OP_PIN_PULL       = 0x17;
   static readonly OP_PIN_IRQ        = 0x18;
+
+  static readonly OP_PIN_VALUE_RESPONSE = 0x1E;
+  static readonly OP_PIN_IRQ_TRIGGERED  = 0x1F;
   
   static readonly IRQ_TRIGGER_TYPE: [number, PinIrqTriggerType][] = [
     [1, "rising"],
@@ -68,8 +71,8 @@ export class DonglegonPinOp extends DonglegonOp {
   ];
   
   opCode: number;
-  pin?: number;
   port?: number;
+  pin?: number;
   value?: number;
   irq_trigger_type?: PinIrqTriggerType;
   mode?: "input" | "output";
@@ -175,6 +178,8 @@ export class DonglegonEpinOp extends DonglegonOp {
   static readonly OP_EPIN_ON        = 0x23;
   static readonly OP_EPIN_OFF       = 0x24;
   static readonly OP_EPIN_IRQ       = 0x25;
+  static readonly OP_EPIN_VALUE_RESPONSE = 0x2E;
+  static readonly OP_EPIN_IRQ_TRIGGERED  = 0x2F;
 }
 
 export class DonglegonI2COp extends DonglegonOp {
@@ -186,6 +191,51 @@ export class DonglegonI2COp extends DonglegonOp {
   static readonly OP_I2C_READFROM_MEM_16  = 0x35;
   static readonly OP_I2C_WRITETO_MEM_16   = 0x36;
   static readonly OP_I2C_SCAN             = 0x37;
+  static readonly OP_I2C_SCAN_RESULT      = 0x3E;
+  static readonly OP_I2C_RESPONSE_DATA    = 0x3F;
+
+  opCode: number;
+  port?: number;
+  address?: number;
+  register?: number;
+  dataLength?: number;
+  data?: Uint8Array;
+
+  constructor(opCode: number) {
+    super();
+    this.opCode = opCode;
+  }
+
+  encode() {
+    if (this.dataLength === undefined) {
+      this.dataLength = this.data?.length ?? 0;
+    }
+    return new Uint8Array([
+      this.kind,
+      this.opCode,
+      this.port ?? 0,
+      this.address ?? 0,
+      ((this.register ?? 0) >> 8) & 0xff,
+      (this.register ?? 0) & 0xff,
+      (this.dataLength ?? 0),
+      ...(this.data?.slice(0, this.dataLength) ?? new Array(this.dataLength).fill(0)),
+    ]);
+  }
+
+  static decode(bytes: Uint8Array): DonglegonI2COp {
+    let i = 1; // Kind
+    const op = new DonglegonI2COp(bytes[i++]);
+
+    op.port = bytes[i++];
+    op.address = bytes[i++] << 8;
+    op.address |= bytes[i++];
+    op.register = bytes[i++] << 8;
+    op.register |= bytes[i++];
+    op.dataLength = bytes[i++];
+    op.data = new Uint8Array(bytes.slice(i, i + op.dataLength));
+
+    return op;
+  }
 }
 
 

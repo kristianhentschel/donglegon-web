@@ -1,7 +1,7 @@
 <script lang="ts">
   import { onMount } from 'svelte';
   import "../donglegon/ops";
-  import { DonglegonOp, DonglegonPinOp } from "../donglegon/ops";
+  import { DonglegonI2COp, DonglegonOp, DonglegonPinOp } from "../donglegon/ops";
   import { DonglegonPacket } from "../donglegon/packet";
   import { DonglegonDevice } from '../donglegon/device';
 
@@ -52,7 +52,7 @@
 
     const value = await new Promise((resolve) => {
       const opHandler = (op: DonglegonOp) => {
-        if (op.isPinOp()) {
+        if (op.isPinOp() && op.opCode === DonglegonPinOp.OP_PIN_VALUE_RESPONSE) {
           if (op.port === port && op.pin === pin) {
             device?.off("op", opHandler);
             resolve(op.value);
@@ -64,6 +64,32 @@
 
     statusText = `Pin ${pin} value was ${value}`;
     return value;
+  }
+
+  const readI2C = async (port: number, address: number, register: number) => {
+    const op = new DonglegonI2COp(DonglegonI2COp.OP_I2C_READFROM);
+    op.port = port;
+    op.address = address;
+    op.register = register;
+    op.dataLength = 32;
+
+    const packet = new DonglegonPacket(op.encode());
+    if (device) {
+      await device.send(packet.encode());
+    }
+
+    await new Promise((resolve) => {
+      const opHandler = (op: DonglegonOp) => {
+        if (op.isI2COp() && op.opCode === DonglegonI2COp.OP_I2C_RESPONSE_DATA) {
+          if (op.port === port && op.address === address) {
+            device?.off("op", opHandler);
+            statusText = `I2C response data: ${op.data}`;
+            resolve(op.data);
+          }
+        }
+      }
+      device?.on("op", opHandler);
+    });
   }
 
   onMount(() => {
@@ -83,6 +109,7 @@
 <button disabled={!connected} onclick={() => setPin(0, 0, 255)}>On</button>
 <button disabled={!connected} onclick={() => setPin(0, 0, 0)}>Off</button>
 <button disabled={!connected} onclick={() => readPin(0, 0)}>Read pin</button>
+<button disabled={!connected} onclick={() => readI2C(1, 0x20, 16)}>Read I2C</button>
 
 <p>{statusText}</p>
 
