@@ -35,7 +35,7 @@ export class DonglegonPacket {
       throw new Error("Packet exceeds max length.");
     }
 
-    // Calculare CRC field
+    // Calculate CRC field
     let crc = 0x00;
     for (const dataByte of dataBytes) {
       crc ^= dataByte;
