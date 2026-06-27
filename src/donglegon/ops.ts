@@ -1,5 +1,6 @@
 
 export class DonglegonOp {
+  readonly kind: number = 0;
   static readonly OP_KIND_PIN       = 0x10;
   static readonly OP_KIND_EPIN      = 0x20;
   static readonly OP_KIND_I2C       = 0x30;
@@ -20,6 +21,18 @@ export class DonglegonOp {
   encode(): Uint8Array<ArrayBuffer> {
     throw new Error("Not implemented");
   };
+
+  isPinOp(): this is DonglegonPinOp {
+    return this.kind == DonglegonOp.OP_KIND_PIN;
+  }
+
+  isEpinOp(): this is DonglegonEpinOp {
+    return this.kind == DonglegonOp.OP_KIND_EPIN;
+  }
+
+  isI2COp(): this is DonglegonI2COp {
+    return this.kind == DonglegonOp.OP_KIND_I2C;
+  }
 }
 
 type PinIrqTriggerType = "rising" | "falling" | "high" | "low";

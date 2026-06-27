@@ -1,3 +1,5 @@
+import { hex } from "../util";
+
 /**
  * A donglegon packet is structured as follows:
  * - Preamble (3 bytes): 0xff 0xff 0xff
@@ -51,48 +53,72 @@ export class DonglegonPacket {
     ]);
   }
 
-  static async getPacket(read: () => Promise<number>): Promise<DonglegonPacket | undefined> {
-    try {
-      while (true) {
-        // Read preamble; three ESCAPE characters in a row
-        if (await read() !== this.ESCAPE) { continue; }
-        if (await read() !== this.ESCAPE) { continue; }
-        if (await read() !== this.ESCAPE) { continue; }
+  private static decodeState: "preamble1" | "preamble2" | "preamble3" | "length1" | "length2" | "data" | "escapeddata" | "crc" = "preamble1";
+  private static decodeResult: number[] = [];
+  private static decodeExpectedLength = 0;
+  private static decodeCrc = 0;
 
-        const length = (await read() << 8 | await read());
-        let decodedLength = 0;
-        let calculatedCrc = 0;
+  static resetDecode() {
+    this.decodeState = "preamble1";
+    this.decodeResult = [];
+  }
 
-        let payloadBytes = [];
-        let escaped = false;
-        while (decodedLength < length) {
-          const dataByte = await read();
-          calculatedCrc ^= dataByte;
+  static decode(data: number) {
+    // console.debug(`[DonglegonPacket] ${this.decodeState} ${this.decodeExpectedLength} ${hex(data)}`);
+    switch (this.decodeState) {
+      case "preamble1":
+        this.decodeState = data === this.ESCAPE ? "preamble2" : "preamble1";
+        break;
+      case "preamble2":
+        this.decodeState = data === this.ESCAPE ? "preamble3" : "preamble1";
+        break;
+      case "preamble3":
+        this.decodeState = data === this.ESCAPE ? "length1" : "preamble1";
+        break;
+      case "length1":
+        this.decodeExpectedLength = (data << 8);
+        this.decodeState = "length2";
+        break;
+      case "length2":
+        this.decodeExpectedLength |= data;
+        
+        this.decodeCrc = 0;
+        this.decodeResult = [];
 
-          if (dataByte === this.ESCAPE) {
-            escaped = true;
-          } else if (escaped) {
-            payloadBytes.push((~dataByte) && 0xff);
-            decodedLength++;
-            escaped = false;
+        this.decodeState = this.decodeExpectedLength == 0 ? "crc" : "data";
+        break;
+      case "data":
+      case "escapeddata":
+        if (data == 0xff) {
+          this.decodeState = "escapeddata";
+        } else {
+          if (this.decodeState === "escapeddata") {
+            this.decodeResult.push((~data) & 0xff);
           } else {
-            payloadBytes.push(dataByte);
-            decodedLength++;
+            this.decodeResult.push(data);
           }
+          this.decodeState = "data";
         }
 
-        const crc = await read();
-
-        if (crc != calculatedCrc) {
-          console.debug(`CRC mismatch over ${length} data bytes; ${crc} != ${calculatedCrc}`);
-          continue;
+        this.decodeCrc ^= data;
+        
+        if (this.decodeResult.length >= this.decodeExpectedLength) {
+          this.decodeState = "crc";
         }
-
-        return new DonglegonPacket(new Uint8Array(payloadBytes));
-      }
-    } catch (e) {
-      // TODO: handle errors that are not
-      return undefined;
+        
+        // TODO C version also checks for a max payload size here.
+        // Not needed for buffer overflow reasons here, but may help in case we misread a length field?
+        break;
+      case "crc":
+        if (this.decodeCrc == data) {
+          const packet = new DonglegonPacket(Uint8Array.from(this.decodeResult));
+          this.resetDecode();
+          return packet;
+        } else {
+          this.resetDecode();
+        }
+        break;
     }
+    return undefined;
   }
 }
