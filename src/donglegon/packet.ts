@@ -1,7 +1,7 @@
 /**
  * A donglegon packet is structured as follows:
  * - Preamble (3 bytes): 0xff 0xff 0xff
- * - Payload length (2 bytes, MSB first, <= 0x0fff)
+ * - Payload length (2 bytes, MSB first, <= 0x0fff, not counting escape characters)
  * - Payload data (variable length, operations may encode their own length for some fields)
  *   - within Data, any occurence of 0xff is escaped as 0xff 0x00
  * - CRC (1 byte, XOR of all data bytes but excluding preamble and length)
@@ -19,6 +19,7 @@ export class DonglegonPacket {
   encode(): Uint8Array<ArrayBuffer> {
     // Encode operation and escape any special values
     const dataBytes: number[] = [];
+    let length = 0;
     for (const payloadByte of this.payload) {
       if (payloadByte === DonglegonPacket.ESCAPE) {
         dataBytes.push(DonglegonPacket.ESCAPE);
@@ -26,10 +27,10 @@ export class DonglegonPacket {
       } else {
         dataBytes.push(payloadByte);
       }
+      length++;
     }
 
     // Calculate length field
-    const length = dataBytes.length;
     if (length > DonglegonPacket.MAX_LENGTH) {
       throw new Error("Packet exceeds max length.");
     }
@@ -59,11 +60,12 @@ export class DonglegonPacket {
         if (await read() !== this.ESCAPE) { continue; }
 
         const length = (await read() << 8 | await read());
+        let decodedLength = 0;
         let calculatedCrc = 0;
 
         let payloadBytes = [];
         let escaped = false;
-        for (let i = 0; i < length; i++) {
+        while (decodedLength < length) {
           const dataByte = await read();
           calculatedCrc ^= dataByte;
 
@@ -71,9 +73,11 @@ export class DonglegonPacket {
             escaped = true;
           } else if (escaped) {
             payloadBytes.push((~dataByte) && 0xff);
+            decodedLength++;
             escaped = false;
           } else {
             payloadBytes.push(dataByte);
+            decodedLength++;
           }
         }
 

@@ -40,8 +40,13 @@
 
     {
       if (deviceWrapper) {
-        await new Promise((resolve) => setTimeout(resolve, 300));
-        const result = await deviceWrapper.receive();
+        while (true) {
+          await new Promise(resolve => setTimeout(resolve, 200));
+          const result = await deviceWrapper.receive();
+          if (!result || result.length === 0) {
+            break;
+          }
+        }
       }
     }
   }
@@ -70,7 +75,7 @@
         for (const alt of i.alternates) {
           console.log(` alternate ${alt.interfaceName}`);
           for (const ep of alt.endpoints) {
-            console.log(`  entpoint ${ep.endpointNumber} ${ep.type} ${ep.direction}`)
+            console.log(`  endpoint ${ep.endpointNumber} ${ep.type} ${ep.direction}`)
           }
         }
       }
