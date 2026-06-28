@@ -67,12 +67,11 @@
     return value;
   }
 
-  const readI2C = async (port: number, address: number, register: number) => {
+  const readI2C = async (port: number, address: number) => {
     const op = new DonglegonI2COp(DonglegonI2COp.OP_I2C_READFROM);
     op.port = port;
     op.address = address;
-    op.register = register;
-    op.dataLength = 32;
+    op.dataLength = 8;
 
     const packet = new DonglegonPacket(op.encode());
     if (device) {
@@ -84,7 +83,7 @@
         if (op.isI2COp() && op.opCode === DonglegonI2COp.OP_I2C_RESPONSE_DATA) {
           if (op.port === port && op.address === address) {
             device?.off("op", opHandler);
-            statusText = `I2C response data: ${op.data}`;
+            statusText = `I2C response data: ${[...op.data ?? []].map(d => hex(d))}`;
             resolve(op.data);
           }
         }
@@ -140,7 +139,8 @@
 <button disabled={!connected} onclick={() => setPin(0, 0, 255)}>On</button>
 <button disabled={!connected} onclick={() => setPin(0, 0, 0)}>Off</button>
 <button disabled={!connected} onclick={() => readPin(0, 0)}>Read pin</button>
-<button disabled={!connected} onclick={() => readI2C(1, 0x20, 16)}>Read I2C</button>
+<button disabled={!connected} onclick={() => readI2C(1, 0x20)}>Read I2C 0x20</button>
+<button disabled={!connected} onclick={() => readI2C(1, 0x50)}>Read I2C 0x50</button>
 <button disabled={!connected} onclick={() => scanI2C(1)}>I2C Scan</button>
 
 <p>{statusText}</p>
