@@ -1,12 +1,13 @@
 <script lang="ts">
   import { onMount } from 'svelte';
-  import "../donglegon/ops";
-  import { DonglegonI2COp, DonglegonOp, DonglegonPinOp } from "../donglegon/ops";
+  import { Donglegon } from '../donglegon';
+  import { DonglegonOp } from "../donglegon/ops";
   import { DonglegonPacket } from "../donglegon/packet";
   import { DonglegonDevice } from '../donglegon/device';
   import { hex } from '../util';
 
   let device: DonglegonDevice | undefined = $state();
+  let donglegon: Donglegon | undefined = $state();
   let connected = $state(false);
   let statusText = $state("");
 
@@ -34,100 +35,37 @@
   }
 
   const setPin = async (port: number, pin: number, value: number) => {
-    const op = new DonglegonPinOp(DonglegonPinOp.OP_PIN_VALUE_SET);
-    op.port = port;
-    op.pin = pin;
-    op.value = value;
-    const packet = new DonglegonPacket(op.encode());
-    if (device) {
-      await device.send(packet.encode());
-    }
+    await donglegon?.pins.value(port, pin, value);
   }
 
   const readPin = async (port: number, pin: number) => {
-    const op = new DonglegonPinOp(DonglegonPinOp.OP_PIN_VALUE_GET);
-    op.port = port;
-    op.pin = pin;
-    const packet = new DonglegonPacket(op.encode());
-    await device?.send(packet.encode());
-
-    const value = await new Promise((resolve) => {
-      const opHandler = (op: DonglegonOp) => {
-        if (op.isPinOp() && op.opCode === DonglegonPinOp.OP_PIN_VALUE_RESPONSE) {
-          if (op.port === port && op.pin === pin) {
-            device?.off("op", opHandler);
-            resolve(op.value);
-          }
-        }
-      }
-      device?.on("op", opHandler);
-    });
+    const value = await donglegon?.pins.value(port, pin);
 
     statusText = `Pin ${pin} value was ${value}`;
     return value;
   }
 
-  const readI2C = async (port: number, address: number) => {
-    const op = new DonglegonI2COp(DonglegonI2COp.OP_I2C_READFROM);
-    op.port = port;
-    op.address = address;
-    op.dataLength = 8;
-
-    const packet = new DonglegonPacket(op.encode());
-    if (device) {
-      await device.send(packet.encode());
+  const readI2C = async (port: number, address: number, length = 8) => {
+    const data = await donglegon?.i2c.readfrom(port, address, length);
+    if (data) {
+      statusText = `I2C response data: ${[...data ?? []].map(d => hex(d))}`;
+    } else {
+      statusText = "I2C read failed";
     }
-
-    await new Promise((resolve) => {
-      const opHandler = (op: DonglegonOp) => {
-        if (op.isI2COp() && op.opCode === DonglegonI2COp.OP_I2C_RESPONSE_DATA) {
-          if (op.port === port && op.address === address) {
-            device?.off("op", opHandler);
-            statusText = `I2C response data: ${[...op.data ?? []].map(d => hex(d))}`;
-            resolve(op.data);
-          }
-        }
-      }
-      device?.on("op", opHandler);
-    });
   }
 
   const scanI2C = async (port: number) => {
-    const op = new DonglegonI2COp(DonglegonI2COp.OP_I2C_SCAN);
-    op.port = port;
-    op.dataLength = 32;
-
-    const packet = new DonglegonPacket(op.encode());
-    if (device) {
-      await device.send(packet.encode());
+    const addresses = await donglegon?.i2c.scan(port);
+    if (addresses) {
+      statusText = `I2C scan: ${addresses.map(d => hex(d)).join(", ")}`;
+    } else {
+      statusText = "I2C scan failed";
     }
-
-    await new Promise((resolve) => {
-      const opHandler = (op: DonglegonOp) => {
-        if (op.isI2COp() && op.opCode === DonglegonI2COp.OP_I2C_SCAN_RESULT) {
-          if (op.port === port) {
-            device?.off("op", opHandler);
-            
-            const foundAddresses: number[] = [];
-            for (let i = 0; i < (op.dataLength ?? 0); i++) {
-              for (let j = 0; j < 8; j++) {
-                if ((op.data?.[i] ?? 0) & 0x1 << j) {
-                  foundAddresses.push(i * 8 + j);
-                }
-              }
-            }
-
-            statusText = `I2C scan: ${foundAddresses.map(d => hex(d)).join(", ")}`;
-            resolve(foundAddresses);
-          }
-        }
-      }
-      device?.on("op", opHandler);
-    });
   };
 
   onMount(() => {
     device = new DonglegonDevice();
+    donglegon = new Donglegon(device);
 
     return async () => {
       device?.close();

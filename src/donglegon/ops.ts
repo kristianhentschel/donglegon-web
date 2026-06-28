@@ -1,9 +1,15 @@
 
 export class DonglegonOp {
   readonly kind: number = 0;
+  readonly opCode: number;
   static readonly OP_KIND_PIN       = 0x10;
   static readonly OP_KIND_EPIN      = 0x20;
   static readonly OP_KIND_I2C       = 0x30;
+
+  constructor(kind: number, opCode: number) {
+    this.kind = kind;
+    this.opCode = opCode;
+  }
 
   static decode(bytes: Uint8Array): DonglegonOp {
     switch(bytes[0]) {
@@ -40,7 +46,6 @@ type PinMode = "input" | "output";
 type PinPullType = "up" | "down";
 
 export class DonglegonPinOp extends DonglegonOp {
-  readonly kind = DonglegonOp.OP_KIND_PIN;
   static readonly OP_PIN_MODE       = 0x11;
   static readonly OP_PIN_VALUE_SET  = 0x12;
   static readonly OP_PIN_VALUE_GET  = 0x13;
@@ -70,7 +75,6 @@ export class DonglegonPinOp extends DonglegonOp {
     [2, "down"],
   ];
   
-  opCode: number;
   port?: number;
   pin?: number;
   value?: number;
@@ -79,8 +83,7 @@ export class DonglegonPinOp extends DonglegonOp {
   pull_type?: "up" | "down";
 
   constructor(opCode: number) {
-    super();
-    this.opCode = opCode;
+    super(DonglegonOp.OP_KIND_PIN, opCode);
   }
 
   static decode(bytes: Uint8Array): DonglegonPinOp {
@@ -180,6 +183,10 @@ export class DonglegonEpinOp extends DonglegonOp {
   static readonly OP_EPIN_IRQ       = 0x25;
   static readonly OP_EPIN_VALUE_RESPONSE = 0x2E;
   static readonly OP_EPIN_IRQ_TRIGGERED  = 0x2F;
+
+  constructor(opCode: number) {
+    super(DonglegonOp.OP_KIND_EPIN, opCode);
+  }
 }
 
 export class DonglegonI2COp extends DonglegonOp {
@@ -194,7 +201,6 @@ export class DonglegonI2COp extends DonglegonOp {
   static readonly OP_I2C_SCAN_RESULT      = 0x3E;
   static readonly OP_I2C_RESPONSE_DATA    = 0x3F;
 
-  opCode: number;
   port?: number;
   address?: number;
   register?: number;
@@ -202,8 +208,7 @@ export class DonglegonI2COp extends DonglegonOp {
   data?: Uint8Array;
 
   constructor(opCode: number) {
-    super();
-    this.opCode = opCode;
+    super(DonglegonOp.OP_KIND_EPIN, opCode);
   }
 
   encode() {
