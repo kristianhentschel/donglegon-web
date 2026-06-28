@@ -226,9 +226,9 @@ export class DonglegonI2COp extends DonglegonOp {
     let i = 1; // Kind
     const op = new DonglegonI2COp(bytes[i++]);
 
+
     op.port = bytes[i++];
-    op.address = bytes[i++] << 8;
-    op.address |= bytes[i++];
+    op.address = bytes[i++];
     op.register = bytes[i++] << 8;
     op.register |= bytes[i++];
     op.dataLength = bytes[i++];

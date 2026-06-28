@@ -4,6 +4,7 @@
   import { DonglegonI2COp, DonglegonOp, DonglegonPinOp } from "../donglegon/ops";
   import { DonglegonPacket } from "../donglegon/packet";
   import { DonglegonDevice } from '../donglegon/device';
+  import { hex } from '../util';
 
   let device: DonglegonDevice | undefined = $state();
   let connected = $state(false);
@@ -15,7 +16,7 @@
       connected = true;
 
       device.on("data", (data: Uint8Array) => {
-        statusText = `received data ${[...data]}`;
+        console.debug(`received data ${[...data].map(d => hex(d))}`);
       });
 
       device.on("packet", (packet: DonglegonPacket) => {
@@ -92,6 +93,40 @@
     });
   }
 
+  const scanI2C = async (port: number) => {
+    const op = new DonglegonI2COp(DonglegonI2COp.OP_I2C_SCAN);
+    op.port = port;
+    op.dataLength = 32;
+
+    const packet = new DonglegonPacket(op.encode());
+    if (device) {
+      await device.send(packet.encode());
+    }
+
+    await new Promise((resolve) => {
+      const opHandler = (op: DonglegonOp) => {
+        if (op.isI2COp() && op.opCode === DonglegonI2COp.OP_I2C_SCAN_RESULT) {
+          if (op.port === port) {
+            device?.off("op", opHandler);
+            
+            const foundAddresses: number[] = [];
+            for (let i = 0; i < (op.dataLength ?? 0); i++) {
+              for (let j = 0; j < 8; j++) {
+                if ((op.data?.[i] ?? 0) & 0x1 << j) {
+                  foundAddresses.push(i * 8 + j);
+                }
+              }
+            }
+
+            statusText = `I2C scan: ${foundAddresses.map(d => hex(d)).join(", ")}`;
+            resolve(foundAddresses);
+          }
+        }
+      }
+      device?.on("op", opHandler);
+    });
+  };
+
   onMount(() => {
     device = new DonglegonDevice();
 
@@ -99,10 +134,6 @@
       device?.close();
     }
   });
-
-  $effect(() => {
-    console.debug(statusText);
-  })
 </script>
 
 <button disabled={!device} onclick={() => connect()}>Connect</button>
@@ -110,6 +141,7 @@
 <button disabled={!connected} onclick={() => setPin(0, 0, 0)}>Off</button>
 <button disabled={!connected} onclick={() => readPin(0, 0)}>Read pin</button>
 <button disabled={!connected} onclick={() => readI2C(1, 0x20, 16)}>Read I2C</button>
+<button disabled={!connected} onclick={() => scanI2C(1)}>I2C Scan</button>
 
 <p>{statusText}</p>
 
