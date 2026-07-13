@@ -1,5 +1,3 @@
-import { hex } from "../util";
-
 /**
  * A donglegon packet is structured as follows:
  * - Preamble (3 bytes): 0xff 0xff 0xff
