@@ -1,0 +1,77 @@
+:root {
+  --background: #ffffff;
+  --on-background: #111111;
+  --on-background-mute: #666055;
+  --on-background-link: #941;
+  --on-background-visited: #709;
+  --body-background: #ffcc33;
+  --on-body-background: #000;
+  --button-background: var(--on-background-link);
+  --button-background-active: var(--on-background-mute);
+  --button-background-disabled: var(--on-background-mute);
+  --on-button-background: var(--background);
+}
+
+body, html {
+  font-family: sans-serif;
+
+  margin: 0;
+  padding: 0;
+
+  background: var(--body-background);
+  color: var(--on-body-background);
+}
+
+#app {
+  background: var(--background);
+  color: var(--on-background);
+
+  min-height: 80vh;
+
+  margin: auto;
+  padding: 16px;
+  max-width: 800px; 
+  margin-bottom: 2rem;
+}
+
+a:link, a:focus, a:active {
+  color: var(--on-background-link);
+}
+
+a:visited {
+  color: var(--on-background-visited);
+}
+
+input, button {
+  font-family: inherit;
+  font-size: 1rem;
+  padding: 8px 1.5rem;
+  box-sizing: border-box;
+  border-radius: 2px;
+}
+
+button {
+  background: var(--on-background-link);
+  color: var(--on-button-background);
+  border: none;
+  font-weight: bold;
+
+  &:hover, &:active {
+    background: var(--button-background-active);
+  }
+
+  &:disabled {
+    background: var(--button-background-disabled);
+  }
+}
+
+input {
+  padding: 7px 4px;
+  border-width: 1px;
+}
+
+.button-group {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+}

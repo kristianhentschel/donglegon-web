@@ -12,6 +12,7 @@
     "@sveltejs/vite-plugin-svelte": "^7.1.2",
     "@types/events": "^3.0.3",
     "@types/w3c-web-usb": "^1.0.14",
+    "sass-embedded": "^1.100.0",
     "typescript": "~6.0.2",
     "vite": "^8.0.12"
   },

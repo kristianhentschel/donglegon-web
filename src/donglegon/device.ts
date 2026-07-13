@@ -37,7 +37,10 @@ export class DonglegonDevice extends EventEmitter {
     navigator.usb.addEventListener("disconnect", this.disconnectHandler);
 
     const device = await navigator.usb.requestDevice({
-      filters: []
+      filters: [{
+        vendorId: 0xCAFE,
+        productId: 0xD0E0,
+      }]
     });
 
     await device.open();
