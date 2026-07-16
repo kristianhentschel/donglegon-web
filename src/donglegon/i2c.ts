@@ -112,6 +112,7 @@ export class DonglegonI2C {
 
   async scan(port: number) {
     const op = new DonglegonI2COp(DonglegonI2COp.OP_I2C_SCAN);
+    op.port = port;
 
     await this.donglegon.sendOp(op);
 
@@ -119,9 +120,9 @@ export class DonglegonI2C {
 
     if (response.isI2COp() && response.port === port) {
       const foundAddresses: number[] = [];
-      for (let i = 0; i < (op.dataLength ?? 0); i++) {
+      for (let i = 0; i < (response.dataLength ?? 0); i++) {
         for (let j = 0; j < 8; j++) {
-          if ((op.data?.[i] ?? 0) & 0x1 << j) {
+          if ((response.data?.[i] ?? 0) & 0x1 << j) {
             foundAddresses.push(i * 8 + j);
           }
         }
